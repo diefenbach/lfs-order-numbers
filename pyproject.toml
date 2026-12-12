@@ -32,3 +32,18 @@ include = ["lfs_order_numbers*"]
 
 [tool.setuptools.dynamic]
 version = { attr = "lfs_order_numbers.__version__" }
+
+# The tests need django-lfs, which this package does not depend on (see above): run them in a venv that has it,
+# such as lfs-dev's, with this checkout first on the path. Set PGHOST to run them on PostgreSQL (see tests/settings.py).
+[dependency-groups]
+dev = [
+    "pytest>=8,<10",
+    "pytest-django>=4.9,<5",
+    "psycopg[binary]>=3.2,<4",
+]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "tests.settings"
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "--nomigrations"

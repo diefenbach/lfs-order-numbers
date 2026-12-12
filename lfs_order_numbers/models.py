@@ -1,4 +1,4 @@
-from django.db import models
+from django.db import models, transaction
 from django.utils.translation import gettext_lazy as _
 
 from lfs.plugins import OrderNumberGenerator as Base
@@ -23,13 +23,17 @@ class OrderNumberGenerator(Base):
     def get_next(self, formatted=True):
         """Returns the next order number.
 
+        Reads and increments the stored number under a row lock, so concurrent checkouts never get the same number.
+
         **Parameters:**
 
         formatted
             If True the number will be returned within the stored format.
         """
-        self.last += 1
-        self.save()
+        with transaction.atomic():
+            locked = type(self).objects.select_for_update().get(pk=self.pk)
+            self.last = locked.last + 1
+            self.save(update_fields=["last"])
         if formatted and self.format:
             return self.format % self.last
         else:
